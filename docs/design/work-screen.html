@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<title>private-form-filler 작업 화면</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #F6F9FC; color: #0A2540; font-size: 14px;
+    display: flex; flex-direction: column; }
+  button, textarea { font-family: inherit; }
+  button { cursor: pointer; }
+  a { text-decoration: none; display: inline-flex; }
+  .app { width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column;
+    background: #F6F9FC; }
+
+  /* ── scrollbar ─────────────────────────────── */
+  .scroll { scrollbar-width: thin; scrollbar-color: #8792A2 #EDF0F5; overflow-y: auto; }
+  .scroll::-webkit-scrollbar { display: block; width: 6px; }
+  .scroll::-webkit-scrollbar-track { background: #EDF0F5; border-radius: 99px; }
+  .scroll::-webkit-scrollbar-thumb { background: #8792A2; border-radius: 99px; }
+
+  /* ── header ─────────────────────────────────── */
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 13px 26px;
+    background: #FFFFFF; border-bottom: 1px solid #E3E8EE; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { flex-shrink: 0; }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  .privacy-badge { display: flex; align-items: center; gap: 7px; padding: 7px 14px;
+    border-radius: 999px; background: #EFEEFF; color: #4B44D6; font-size: 13px; font-weight: 500; }
+  .privacy-badge svg { flex-shrink: 0; }
+  .topbar-actions { display: flex; gap: 8px; margin-left: auto; }
+
+  /* ── buttons ────────────────────────────────── */
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    border: 1px solid #D5DBE3; background: #FFFFFF; color: #0A2540; transition: border-color 0.15s, background 0.15s; }
+  .btn:hover { border-color: #B0B8C9; }
+  .btn-primary { background: #635BFF; color: #FFFFFF; border: none; font-weight: 700; }
+  .btn-primary:hover { background: #544ADF; }
+  .btn-ghost { border: none; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+
+  /* ── file sidebar ──────────────────────────── */
+  .sidebar { flex: 0 0 240px; min-height: 0; position: relative; background: #FFFFFF;
+    border-right: 1px solid #E3E8EE; }
+  .sidebar-inner { position: absolute; inset: 0; padding: 20px 16px 20px; display: flex;
+    flex-direction: column; gap: 10px; }
+  .sidebar-title { font-size: 16px; font-weight: 700; }
+  .file-list { display: flex; flex-direction: column; gap: 8px; }
+  .file-card { display: flex; flex-direction: column; gap: 4px; text-align: left;
+    padding: 11px 12px; border-radius: 8px; border: 1px solid #E3E8EE; background: #FFFFFF;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .file-card:hover { border-color: #C5CAD8; }
+  .file-card.active { border-color: #635BFF; background: #EFEEFF; }
+  .file-card-name { font-size: 14px; font-weight: 500; color: #0A2540; }
+  .file-card-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #596171; }
+  .file-card-status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .file-add-btn { min-height: 44px; border-radius: 8px; border: 1px dashed #A3ACB9;
+    background: #FFFFFF; color: #635BFF; font-size: 14px; font-weight: 500; }
+  .file-add-btn:hover { border-color: #635BFF; color: #544ADF; }
+  .sidebar-hint { margin-top: auto; padding: 11px 12px; border-radius: 8px;
+    background: #F6F9FC; font-size: 12px; line-height: 1.6; color: #596171; }
+
+  /* ── document viewer ───────────────────────── */
+  .viewer { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; padding: 0 0 0 20px; }
+  .viewer-inner { position: absolute; inset: 0; overflow-y: auto; display: flex;
+    flex-direction: column; gap: 14px; align-items: center; padding: 22px 28px 44px; }
+  .doc-header { width: 100%; max-width: 640px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; font-size: 13px; color: #596171; }
+  .doc-title-block { display: flex; align-items: center; gap: 8px; }
+  .doc-filename { font-weight: 700; color: #0A2540; }
+  .doc-format-badge { padding: 2px 8px; border-radius: 6px; background: #E3E8EE;
+    font-size: 12px; color: #425466; }
+  .doc-page { font-size: 13px; color: #596171; }
+  .doc-paper { width: 100%; max-width: 640px; box-sizing: border-box; background: #FFFFFF;
+    border: 1px solid #E3E8EE; box-shadow: 0 6px 20px rgba(50,50,93,0.10);
+    padding: 44px 40px; display: flex; flex-direction: column; gap: 22px; }
+  .doc-title { text-align: center; }
+  .doc-title h2 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+  .doc-title .sub { font-size: 12px; color: #596171; margin-top: 6px; }
+  .field-row { display: flex; border: 1px solid #DCE1E8; margin-top: -1px; min-height: 44px; }
+  .field-label { flex: 0 0 30%; box-sizing: border-box; padding: 10px 12px;
+    background: #F6F9FC; font-size: 13px; font-weight: 500; display: flex; align-items: center; }
+  .field-value { flex: 1 1 0; min-width: 0; box-sizing: border-box; text-align: left;
+    border: none; padding: 10px 12px; font-size: 14px; line-height: 1.5; cursor: pointer;
+    display: flex; align-items: center; color: #0A2540; background: #FFFFFF; }
+  .field-value.empty { color: #8792A2; font-style: italic; }
+  .doc-footer-note { text-align: center; font-size: 13px; color: #425466; }
+  .doc-hint { font-size: 13px; color: #596171; }
+
+  /* ── field states ──────────────────────────── */
+  .field-need-bg { background: #FFF4E5 !important; }
+  .field-need-text { color: #9A5300 !important; }
+  .field-manual-bg { background: #FDECEC !important; }
+  .field-manual-text { color: #C4161C !important; }
+  .field-selected-bg { background: #EFEEFF !important; outline: 2px solid #635BFF; outline-offset: -2px; }
+
+  /* ── field panel ────────────────────────────── */
+  .panel { flex: 0 0 400px; min-height: 0; padding: 0 0 0 20px; background: #FFFFFF;
+    border-left: 1px solid #E3E8EE; display: flex; flex-direction: column; }
+  .panel-head { flex: 0 0 auto; padding: 20px 20px 12px 0; }
+  .panel-title { font-size: 16px; font-weight: 700; }
+  .panel-count { font-size: 13px; color: #596171; margin-top: 6px; }
+  .panel-progress { margin-top: 10px; height: 8px; border-radius: 99px; background: #E3E8EE;
+    overflow: hidden; }
+  .panel-progress-fill { height: 100%; border-radius: 99px; background: #635BFF; width: 36%; }
+
+  .field-list { flex: 1 1 0; min-height: 0; position: relative; }
+  .field-list-inner { position: absolute; inset: 0; overflow-y: auto; display: flex;
+    flex-direction: column; gap: 10px; padding-bottom: 24px; }
+
+  .field-card { flex: 0 0 auto; box-sizing: border-box; padding: 6px 14px; border-radius: 10px;
+    border: 1px solid #E3E8EE; background: #FFFFFF; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .field-card:hover { border-color: #C5CAD8; }
+  .field-card.active { border-color: #635BFF; background: #F7F6FF; }
+
+  .field-card-btn { display: flex; width: 100%; min-height: 44px; align-items: center;
+    justify-content: space-between; gap: 8px; padding: 0; border: none; background: none;
+    text-align: left; cursor: pointer; color: inherit; font: inherit; }
+
+  .field-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .field-card-name { font-size: 14px; font-weight: 700; color: #0A2540; }
+  .field-card-value { font-size: 13px; color: #596171; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .field-badge { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    font-weight: 700; }
+  .badge-auto { background: #F0F3F7; color: #425466; }
+  .badge-need { background: #FFF4E5; color: #9A5300; }
+  .badge-manual { background: #FDECEC; color: #C4161C; }
+  .badge-done { background: #E6F6EE; color: #0B7A4B; }
+
+  /* ── expanded panel (selected) ─────────────── */
+  .field-expanded { flex: 0 0 auto; box-sizing: border-box; padding: 6px 14px; border-radius: 10px;
+    border: 1px solid #635BFF; background: #F7F6FF; }
+  .field-expanded .field-card-btn { justify-content: flex-start; }
+  .field-expanded .field-card-main { gap: 6px; }
+  .field-expanded .field-card-value { color: #596171; }
+
+  .expand-section { margin-top: 10px; padding-bottom: 4px; display: flex; flex-direction: column; gap: 10px; }
+  .expand-help { font-size: 12px; line-height: 1.6; color: #596171; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+  .chip.active { background: #635BFF; color: #FFFFFF; border: none; font-weight: 700; }
+  .chip.inactive { border: 1px solid #D5DBE3; background: #FFFFFF; color: #0A2540; }
+  .chip:hover.inactive { border-color: #635BFF; color: #544ADF; }
+
+  .manual-entry { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .manual-input-row { display: flex; gap: 8px; align-items: center; }
+  .manual-input { flex: 1 1 0; min-width: 0; height: 44px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid #D5DBE3; background: #FFFFFF; font-size: 14px; color: #0A2540;
+    font-family: inherit; }
+  .manual-input:focus { outline: none; border-color: #635BFF; }
+  .btn-apply { min-height: 44px; padding: 0 20px; border-radius: 8px; background: #635BFF;
+    color: #FFFFFF; font-size: 14px; font-weight: 700; border: none; cursor: pointer; }
+  .btn-apply:hover { background: #544ADF; }
+
+  /* ── image field ────────────────────────────── */
+  .image-preview { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;
+    padding: 12px; border: 1px solid #DCE1E8; border-radius: 8px; background: #F6F9FC;
+    width: 100%; }
+  .image-preview-label { font-size: 11px; font-weight: 700; color: #596171; }
+  .image-bar { display: flex; gap: 8px; align-items: center; }
+  .image-bar-stripe { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; }
+  .image-bar-stripe span { height: 8px; border-radius: 2px; }
+  .image-options { display: flex; flex-direction: column; gap: 10px; }
+  .checkbox-row { display: flex; align-items: center; gap: 10px; min-height: 44px;
+    font-size: 14px; color: #0A2540; cursor: pointer; }
+  .checkbox-row input[type=checkbox] { width: 20px; height: 20px; accent-color: #635BFF; }
+  .hint-text { font-size: 12px; line-height: 1.6; color: #596171; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="topbar">
+    <div class="brand">
+      <svg aria-hidden="true" fill="none" height="28" stroke="#635BFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="28">
+        <path d="M6 3h8l4 4v14H6z"/>
+        <path d="M9 14l2 2 4-4"/>
+      </svg>
+      <span class="brand-name">private-form-filler</span>
+    </div>
+    <div class="privacy-badge">
+      <svg aria-hidden="true" fill="none" height="15" stroke="#4B44D6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="15">
+        <rect height="9" rx="2" width="14" x="5" y="11"/>
+        <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+      </svg>
+      개인정보는 외부로 전송되지 않으며, 사용자 기기 안에서만 사용됩니다
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" type="button">PDF로 변환</button>
+      <button class="btn btn-primary" type="button">DOCX로 내려받기</button>
+    </div>
+  </header>
+
+  <!-- ═══ 3-COLUMN LAYOUT ═══ -->
+  <div style="display:flex; flex:1 1 0; min-height:0; align-items:stretch; flex-wrap:nowrap">
+
+    <!-- ── left: file sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-inner scroll">
+        <div class="sidebar-title">파일</div>
+        <div class="file-list">
+          <button class="file-card active" type="button">
+            <span class="file-card-name">해커톤_참가신청서.docx</span>
+            <span class="file-card-status"><span class="file-card-status-dot" style="background:#C26B00"></span>7개 확인 필요</span>
+          </button>
+          <button class="file-card" type="button">
+            <span class="file-card-name">장학금_신청서.hwpx</span>
+            <span class="file-card-status"><span class="file-card-status-dot" style="background:#0B7A4B"></span>완료</span>
+          </button>
+          <button class="file-card" type="button">
+            <span class="file-card-name">인턴_동의서.pdf</span>
+            <span class="file-card-status"><span class="file-card-status-dot" style="background:#A3ACB9"></span>대기 중</span>
+          </button>
+        </div>
+        <button class="file-add-btn" type="button">+ 파일 추가</button>
+        <div class="sidebar-hint">HWP 파일은 한글에서 HWPX로 다시 저장해 올려 주세요.</div>
+      </div>
+    </aside>
+
+    <!-- ── center: document viewer ── -->
+    <main class="viewer">
+      <div class="viewer-inner scroll">
+        <div class="doc-header">
+          <div class="doc-title-block">
+            <span class="doc-filename">해커톤_참가신청서.docx</span>
+            <span class="doc-format-badge">DOCX</span>
+          </div>
+          <span class="doc-page">1 / 1쪽 · 100%</span>
+        </div>
+
+        <div class="doc-paper">
+          <div class="doc-title">
+            <h2>2026 SW 해커톤 참가 신청서</h2>
+            <div class="sub">가상 예시 양식</div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">성명</div>
+            <button class="field-value" type="button"><span>홍길동</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">학번</div>
+            <button class="field-value" type="button"><span>20231234</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">소속 학과</div>
+            <button class="field-value field-need-bg field-need-text" type="button"><span>컴퓨터공학과</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">학년</div>
+            <button class="field-value field-manual-bg field-manual-text" type="button"><span>입력 필요</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">연락처</div>
+            <button class="field-value" type="button"><span>010-0000-0000</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">이메일</div>
+            <button class="field-value" type="button"><span>student@example.ac.kr</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">환급 계좌</div>
+            <button class="field-value field-need-bg field-need-text" type="button"><span>한빛은행 000-000-000000</span></button>
+          </div>
+
+          <div class="field-row" style="min-height:150px">
+            <div class="field-label">통장 사본</div>
+            <button class="field-value field-selected-bg" type="button">
+              <span aria-label="통장 사본 · 한빛은행 통장 미리보기" role="img" style="display:flex; flex-direction:column; gap:10px; box-sizing:border-box; padding:12px; border:1px solid #DCE1E8; border-radius:8px; background:#F6F9FC; width:220px;">
+                <span style="font-size:11px; font-weight:700; color:#596171">통장 사본 · 한빛은행 통장</span>
+                <span style="display:flex; gap:8px; align-items:center">
+                  <span style="display:flex; flex-direction:column; gap:6px; flex:1 1 0">
+                    <span style="height:8px; border-radius:2px; background:#E3E8EE; width:90%"></span>
+                    <span style="height:8px; border-radius:2px; background:#E3E8EE; width:60%"></span>
+                    <span style="height:8px; border-radius:2px; width:70%; background:#0A2540;"></span>
+                  </span>
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div class="field-row" style="min-height:112px">
+            <div class="field-label">지원 동기</div>
+            <button class="field-value field-manual-bg field-manual-text" type="button"><span>입력 필요</span></button>
+          </div>
+
+          <div class="field-row" style="min-height:150px">
+            <div class="field-label">신분증 사본</div>
+            <button class="field-value field-manual-bg field-manual-text" type="button"><span>이미지 첨부 필요</span></button>
+          </div>
+
+          <div class="field-row">
+            <div class="field-label">개인정보 수집·이용 동의</div>
+            <button class="field-value field-need-bg field-need-text" type="button"><span>입력 필요</span></button>
+          </div>
+
+          <div class="doc-footer-note">위와 같이 신청합니다.</div>
+        </div>
+
+        <p class="doc-hint">문서의 칸을 누르면 오른쪽에서 값을 고르거나 직접 입력할 수 있어요.</p>
+      </div>
+    </main>
+
+    <!-- ── right: field panel ── -->
+    <aside class="panel">
+      <div class="panel-head">
+        <div class="panel-title">칸 목록</div>
+        <div class="panel-count">확인할 칸 7개 · 전체 11개</div>
+        <div class="panel-progress"><div class="panel-progress-fill"></div></div>
+      </div>
+
+      <div class="field-list" style="position:relative">
+        <div class="field-list-inner scroll">
+
+          <!-- 성명 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">성명</span>
+                <span class="field-card-value">홍길동</span>
+              </span>
+              <span class="field-badge badge-auto">자동 채움</span>
+            </button>
+          </div>
+
+          <!-- 학번 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">학번</span>
+                <span class="field-card-value">20231234</span>
+              </span>
+              <span class="field-badge badge-auto">자동 채움</span>
+            </button>
+          </div>
+
+          <!-- 소속 학과 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">소속 학과</span>
+                <span class="field-card-value">컴퓨터공학과</span>
+              </span>
+              <span class="field-badge badge-need">확인 필요</span>
+            </button>
+          </div>
+
+          <!-- 학년 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">학년</span>
+                <span class="field-card-value">값을 입력하세요</span>
+              </span>
+              <span class="field-badge badge-manual">직접 입력 필요</span>
+            </button>
+          </div>
+
+          <!-- 연락처 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">연락처</span>
+                <span class="field-card-value">010-0000-0000</span>
+              </span>
+              <span class="field-badge badge-auto">자동 채움</span>
+            </button>
+          </div>
+
+          <!-- 이메일 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">이메일</span>
+                <span class="field-card-value">student@example.ac.kr</span>
+              </span>
+              <span class="field-badge badge-auto">자동 채움</span>
+            </button>
+          </div>
+
+          <!-- 환급 계좌 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">환급 계좌</span>
+                <span class="field-card-value">한빛은행 000-000-000000</span>
+              </span>
+              <span class="field-badge badge-need">확인 필요</span>
+            </button>
+          </div>
+
+          <!-- 통장 사본 (selected) -->
+          <div class="field-card field-card-active" style="border-color:#635BFF; background:#F7F6FF;">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">통장 사본</span>
+                <span class="field-card-value">한빛은행 통장</span>
+              </span>
+              <span class="field-badge badge-need">확인 필요</span>
+            </button>
+            <div class="expand-section">
+              <div class="expand-help">저장된 통장 사본이 두 개예요. 위에서 고른 계좌와 같은 은행의 사본을 골라 주세요.</div>
+              <div class="chip-row">
+                <button class="chip active" type="button">한빛은행 통장</button>
+                <button class="chip inactive" type="button">새봄은행 통장</button>
+              </div>
+              <div class="image-preview">
+                <span class="image-preview-label">통장 사본 · 한빛은행 통장</span>
+                <div class="image-bar">
+                  <div class="image-bar-stripe">
+                    <span style="background:#E3E8EE; width:90%"></span>
+                    <span style="background:#E3E8EE; width:60%"></span>
+                    <span style="background:#0A2540; width:70%"></span>
+                  </div>
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" checked=""/> 번호 일부 가리고 넣기
+              </label>
+              <button class="chip inactive" type="button">새 이미지 올리기</button>
+              <p class="hint-text">이미지는 이 기기 안에서만 쓰이고, AI에는 보내지 않아요.</p>
+            </div>
+          </div>
+
+          <!-- 지원 동기 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">지원 동기</span>
+                <span class="field-card-value">값을 입력하세요</span>
+              </span>
+              <span class="field-badge badge-manual">직접 입력 필요</span>
+            </button>
+          </div>
+
+          <!-- 신분증 사본 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">신분증 사본</span>
+                <span class="field-card-value">아직 첨부되지 않았어요</span>
+              </span>
+              <span class="field-badge badge-manual">직접 입력 필요</span>
+            </button>
+          </div>
+
+          <!-- 개인정보 수집·이용 동의 -->
+          <div class="field-card">
+            <button class="field-card-btn" type="button">
+              <span class="field-card-main">
+                <span class="field-card-name">개인정보 수집·이용 동의</span>
+                <span class="field-card-value">값을 입력하세요</span>
+              </span>
+              <span class="field-badge badge-need">확인 필요</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+</body>
+</html>
