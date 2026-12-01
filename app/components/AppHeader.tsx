@@ -1,13 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { FileText, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import LogoMark from './LogoMark';
 
 export function Logo() {
   return (
     <Link href="/" className="logo">
-      <span className="icon-chip" style={{ width: 28, height: 28 }}>
-        <FileText size={16} strokeWidth={2} />
-      </span>
+      <LogoMark />
       private-form-filler
     </Link>
   );

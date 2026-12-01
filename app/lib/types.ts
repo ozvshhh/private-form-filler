@@ -128,6 +128,8 @@ export interface WorkFile {
   matchFailed?: string;
   /** 마지막으로 받은 뒤 바뀐 것이 없으면 true */
   downloaded: boolean;
+  /** 처리를 시작한 시각 (처리 중 화면의 경과 시간) */
+  startedAt?: number;
   /** PDF 양식의 입력 필드 */
   pdfForm?: import('./pdf/form').PdfFormModel;
   /** DOCX의 PDF로 받기 준비 (빈 양식 PDF + 위치 표시 좌표) */

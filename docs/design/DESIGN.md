@@ -1,97 +1,145 @@
-# private-form-filler 디자인 시스템
+# private-form-filler 디자인 시스템 v2
 
-> 기준: `docs/SRS/requirements.md`. 최종 정리 2026-11-30.
-> 시안 HTML(`start-screen.html`, `work-screen.html`)과 PNG는 2026-11-30 결정 **이전** 시안이다. 시안과 이 문서가 다르면 이 문서를 따른다. 시안에서 바뀐 점:
-> - 헤더 버튼 "PDF로 변환 / DOCX로 내려받기" → "원본 양식으로 받기 / PDF로 받기"
-> - "번호 일부 가리고 넣기", 계좌·통장사본 은행 연동 문구 → 삭제
-> - 메인 화면 "예시 양식으로 먼저 써 보기" → "체험하기", 지원 형식에 HWP 추가, 단계 "내 정보 한 번 입력" → "빈 양식 올리기"
-> - 업로드 경고창, 내려받기 경고 모달, "내 정보에 저장" 체크박스 추가
+> 기준: `docs/SRS/requirements.md`. v2 정리 2026-12-01 (v1은 2026-11-30, Stripe 톤).
+> 코드 기준: `app/globals.css`의 `:root` 토큰. **이 문서와 `:root`가 다르면 둘 다 고친다.**
+> `start-screen.html`, `work-screen.html`, PNG 시안은 **v1 이전 구버전**이다. 참고하지 않는다.
 
-이 문서는 private-form-filler 화면을 만들 때 지켜야 할 디자인 규칙이다.
-새 화면이나 컴포넌트를 만들 때 여기 정의된 토큰과 컴포넌트만 사용한다. 정의되지 않은 색, 크기, 그림자를 새로 만들지 않는다.
+새 화면이나 컴포넌트를 만들 때 여기 정의된 토큰과 컴포넌트만 쓴다. 정의되지 않은 색, 크기, 그림자가 필요하면 먼저 이 문서와 `:root`에 토큰을 추가한다.
 
 ---
+
+## 0. 방향
+
+**레퍼런스: Toss · Linear.** 한국 핀테크의 "믿을 수 있는 정돈감" + 생산성 툴의 "정밀한 밀도".
+
+| v1 (Stripe 톤) | v2 (Toss/Linear 톤) |
+|---|---|
+| 보라 `#635BFF` | 블루 `#3182F6` |
+| Noto Sans KR 400/500/700 | Pretendard Variable (450~750 자유 굵기) |
+| 평면, 카드 그림자 금지 | **부드러운 깊이**: 레이어별 그림자 토큰 5단계 |
+| radius 4/8/10 | radius 6/8/12/16/20/28 — 크게, 둥글게 |
+| 움직임 없음 | 120/200/320ms, ease-out 하나로 통일 |
+| 랜딩 섹션 규칙 없음 | 섹션 머리(kicker·제목·설명) 패턴, 짙은 마무리 카드 |
 
 ## 1. 원칙
 
-1. **차분하고 믿을 수 있게**: 개인정보를 다루는 서비스다. 화려한 장식보다 정돈된 여백과 일관된 색으로 신뢰감을 준다.
-2. **사용자가 확인할 곳만 눈에 띄게**: 강한 색(주황, 빨강)은 "확인 필요"와 "직접 입력 필요" 상태에만 쓴다. 나머지는 흰색, 회색, 주 색상만 쓴다.
-3. **주 색상은 하나**: 보라(`#635BFF`) 하나만 강조색으로 쓴다.
-4. **개인정보 안내는 항상 보이게**: "개인정보는 외부로 전송되지 않으며, 사용자 기기 안에서만 사용됩니다" 배지는 작업 화면 헤더에 항상 표시한다.
+1. **조용하고 믿음직하게.** 개인정보를 다루는 도구다. 색은 적게, 여백은 넉넉하게, 글자 위계는 분명하게.
+2. **강조는 하나.** 행동(버튼·선택·진행)만 블루. 상태(확인 필요·직접 입력·완료)만 상태색. 나머지는 전부 grey 스케일.
+3. **깊이로 층을 말한다.** 바탕(canvas) → 면(surface) → 떠 있는 것(popover·modal) 순서로 그림자가 커진다. 같은 층에 서로 다른 그림자를 섞지 않는다.
+4. **움직임은 피드백일 때만.** 누름, 펼침, 등장. 장식 애니메이션은 없다. `prefers-reduced-motion`이면 모두 끈다.
+5. **숫자는 표 숫자.** 진행률·개수·단계 번호는 `font-variant-numeric: tabular-nums` (`.tnum`).
 
 ---
 
-## 2. 컬러 토큰
+## 2. 컬러
 
-```css
-:root {
-  /* 주 색상 */
-  --color-primary: #635BFF;        /* 주 버튼, 선택 테두리, 진행률 막대, 선택된 칩 */
-  --color-primary-soft: #EFEEFF;   /* 선택된 항목 배경, 안내 배지 배경 */
-  --color-primary-subtle: #F7F6FF; /* 펼쳐진 카드 배경 */
-  --color-primary-text: #4B44D6;   /* 연한 면 위의 주 색 글자, 링크 */
-  --color-on-primary: #FFFFFF;     /* 주 색상 위의 글자 */
+### Grey (중립 — 거의 모든 것)
+| 토큰 | 값 | 쓰임 |
+|---|---|---|
+| `--grey-50` | `#F9FAFB` | 앱 바탕(`--color-bg`), 사이드바, 라벨 칸 |
+| `--grey-100` | `#F2F4F6` | 작업 화면 캔버스(`--color-canvas`), 입력칸 바탕, 세그먼트 트랙, 진행률 트랙 |
+| `--grey-200` | `#E5E8EB` | 기본 테두리(`--color-border`) |
+| `--grey-300` | `#D1D6DB` | 진한 테두리, 스크롤 손잡이 |
+| `--grey-400` | `#B0B8C1` | 점선 테두리, 대기 상태 점 |
+| `--grey-500` | `#8B95A1` | 흐린 글자(`--color-text-faint`) — 보조 정보만, 본문 금지 |
+| `--grey-600` | `#6B7684` | 보조 글자(`--color-text-sub`) — 흰 바탕 대비 4.7:1 |
+| `--grey-700` | `#4E5968` | 중간 글자(`--color-text-muted`) |
+| `--grey-800` | `#333D4B` | 보조 버튼 글자 |
+| `--grey-900` | `#191F28` | 본문(`--color-text`), 짙은 면(`--color-dark`) |
 
-  /* 글자 */
-  --color-text: #0A2540;           /* 기본 글자 */
-  --color-text-sub: #596171;       /* 보조 글자, 설명 */
-  --color-text-muted: #425466;     /* 자동 채움 배지 글자 */
+기타: `--color-hairline: rgba(0,23,51,.08)` (유리 헤더 하단선), `--color-doc-line: #D9DEE4` (문서 표 선), `--color-scrim: rgba(0,19,43,.4)` (모달 뒤), `--color-glass: rgba(255,255,255,.78)` (blur 헤더·PDF 자동 칸).
 
-  /* 면과 선 */
-  --color-bg: #F6F9FC;             /* 화면 배경, 문서 표의 라벨 칸 */
-  --color-surface: #FFFFFF;        /* 헤더, 사이드바, 카드, 문서 종이 */
-  --color-border: #E3E8EE;         /* 기본 테두리, 구분선 */
-  --color-border-strong: #D5DBE3;  /* 보조 버튼 테두리, 칩 테두리 */
-  --color-border-dashed: #8792A2;  /* 점선 버튼(직접 입력, 새 이미지 올리기) */
+### Primary
+| 토큰 | 값 | 쓰임 |
+|---|---|---|
+| `--color-primary` | `#3182F6` | 주 버튼, 선택 칩, 진행률, 포커스 |
+| `--color-primary-hover` | `#1B64DA` | 주 버튼 hover |
+| `--color-primary-press` | `#1957C2` | 주 버튼 active |
+| `--color-primary-soft` | `#E8F3FF` | 선택 배경, 아이콘 칩, 체험 중 배지 |
+| `--color-primary-subtle` | `#F4F9FF` | 아주 옅은 강조 면 (현재 단계, 이어서 하기) |
+| `--color-primary-text` | `#1B64DA` | 흰/옅은 바탕 위 블루 글자 |
 
-  /* 상태 */
-  --color-auto: #425466;      --color-auto-bg: #F0F3F7;     /* 자동 채움 */
-  --color-needs: #9A5300;     --color-needs-bg: #FFF4E5;    /* 확인 필요 */
-  --color-manual: #C4161C;    --color-manual-bg: #FDECEC;   /* 직접 입력 필요 */
-  --color-done: #0B7A4B;      --color-done-bg: #E6F6EE;     /* 완료 */
-  --color-pending: #A3ACB9;                                  /* 대기 중 (점만) */
+### 상태 (글자 / 배경 / 점)
+글자색은 자기 배경 위에서 WCAG AA(4.5:1) 이상. 점·밑줄처럼 글자가 아닌 표시는 채도 높은 `-dot`을 쓴다.
 
-  /* 스크롤바 */
-  --color-scroll-track: #EDF0F5;
-  --color-scroll-thumb: #8792A2;
-}
-```
+| 상태 | 글자 | 배경 | 점·밑줄 |
+|---|---|---|---|
+| 자동 채움 `auto` | `#4E5968` | `#F2F4F6` | — |
+| 확인 필요 `needs` | `#B25E00` | `#FFF6E5` | `#FF9F0A` |
+| 직접 입력 `manual` | `#D22030` | `#FFEFF0` | `#F04452` |
+| 완료 `done` | `#027A4A` | `#E7F8F0` | `#03B26C` |
+| 대기 `pending` | — | — | `#B0B8C1` |
 
 ### 사용 규칙
-- 상태 색은 상태 배지, 문서 칸 배경, 파일 상태 점에만 쓴다.
-- 상태 글자는 반드시 같은 상태의 배경색 위에 쓴다 (예: `--color-needs` 글자 + `--color-needs-bg` 배경).
-- 회색 계열은 위에 정의된 것만 쓴다.
+- 블루는 "누를 수 있음 / 지금 선택됨 / 진행" 신호다. 제목·아이콘 장식에 남발하지 않는다 (아이콘 칩, 랜딩 하이라이트 단어는 예외).
+- 상태색은 상태 표시에만. 개인정보 안내 배지의 자물쇠만 `--color-done-dot`(안전 = 초록)으로 예외.
+- 짙은 면(`--color-dark`)은 랜딩 마무리 카드, 단계 번호, "직접 확인" 아이콘 칩, 토스트에만.
 
 ---
 
 ## 3. 타이포그래피
 
-- 글꼴: **Noto Sans KR** (Google Fonts), 대체 글꼴 `system-ui, sans-serif`
-- 굵기: 400(본문), 500(강조 본문, 버튼), 700(제목, 칸 이름, 주 버튼)만 쓴다.
+**글꼴:** Pretendard Variable (`pretendard` npm 패키지, dynamic-subset — 외부 CDN 요청 없음). 대체: `-apple-system, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR'`.
+PDF 내보내기 글꼴(`public/fonts/NanumGothic.ttf`)은 별개이며 바꾸지 않는다.
 
-| 이름 | 크기 | 굵기 | 쓰는 곳 |
-|---|---|---|---|
-| display | 44px / 1.3 | 700 | 시작 화면 큰 제목 |
-| doc-title | 22px | 700 | 문서 제목 |
-| title | 16px | 700 | 영역 제목 (파일, 칸 목록), 로고 |
-| body | 14px / 1.5 | 400·500 | 본문, 버튼, 칸 이름, 파일명 |
-| sub | 13px | 400 | 보조 설명, 칸의 현재 값, 진행 상황 |
-| caption | 12px / 1.6 | 400·700 | 안내 문구, 상태 배지 |
+| 이름 | 토큰 | 크기 / 줄높이 | 굵기 | 자간 | 쓰임 |
+|---|---|---|---|---|---|
+| Display | `--text-display` | 52 / 1.22 | 750 | −0.03em | 랜딩 히어로 |
+| Section | — | 36 / 1.3 | 750 | −0.03em | 랜딩 섹션 제목 (`.section-title`) |
+| H1 | `--text-h1` | 32 | 700 | −0.03em | 예비 |
+| H2 | `--text-h2` | 24 | 700 | −0.02em | 예비 |
+| H3 | `--text-h3` | 18 / 1.4 | 700 | −0.02em | 모달 제목, 드롭존 제목, 히어로 설명 |
+| Large | `--text-lg` | 16 | 700 | −0.02em | 패널 제목, 카드 제목, 큰 버튼 |
+| Body | `--text-body` | 15 / 1.7 | 400 | — | 랜딩 본문 |
+| Small | `--text-sm` | 14 / 1.55 | 400–650 | −0.005em | **작업 화면 기본**, 버튼, 칸 이름 |
+| Caption | `--text-caption` | 13 / 1.6 | 400–600 | — | 보조 문장, 문서 본문 |
+| Micro | `--text-micro` | 12 | 500–600 | — | 배지, 상태 줄, 힌트 |
+| (Nano) | — | 11 | 700 | +0.02em | 형식 칩, 단계 위치 태그, 안내 카운터만 |
+
+- 제목류는 음수 자간으로 단단하게. 본문은 자간을 거의 건드리지 않는다.
+- 굵기는 400 / 500 / 600 / 650 / 700 / 750만 쓴다. 800 이상은 쓰지 않는다.
+- 숫자 위계: 진행률 % 는 16px 700 + tnum.
 
 ---
 
-## 4. 간격, 모서리, 그림자
+## 4. 간격 · 모서리 · 그림자 · 움직임
 
-- 간격 단위: 4px 배수 (4, 8, 12, 16, 20, 24, 28, 40)
-- 모서리
-  - `--radius-sm: 4px` 문서 안 이미지 미리보기
-  - `--radius-md: 8px` 버튼, 입력칸, 파일 카드
-  - `--radius-lg: 10px` 칸 목록 카드
-  - `--radius-full: 999px` 상태 배지, 추천값 칩, 안내 배지, 진행률 막대
-- 그림자
-  - 문서 종이에만: `0 6px 20px rgba(50, 50, 93, 0.10)`
-  - 그 외에는 그림자 없이 1px `--color-border` 테두리로 구분한다.
-- 클릭할 수 있는 요소의 높이는 최소 44px.
+### 간격 (4 배수)
+`--space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 20 · `6` 24 · `8` 32 · `10` 40 · `12` 48 · `16` 64 · `24` 96
+
+- 카드 안쪽: 16(작업 화면) / 24(랜딩).
+- 랜딩 띠 위아래: 96. 띠 안 블록 간격: 48.
+- 작업 화면 리스트 아이템 간격: 8(칸 카드), 2(파일 카드).
+
+### 모서리
+| 토큰 | 값 | 쓰임 |
+|---|---|---|
+| `--radius-xs` | 6 | 배지, 형식 칩, 코드, 문서 종이, 칸 강조 |
+| `--radius-sm` | 8 | 작은 버튼(`.btn-sm`), 이미지 미리보기 |
+| `--radius-md` | 12 | 기본 버튼, 입력칸, 파일 카드, 아이콘 칩, 세그먼트 |
+| `--radius-lg` | 16 | 칸 카드, 팝오버, 토스트, 안내 말풍선, 큰 버튼 |
+| `--radius-xl` | 20 | 모달, 랜딩 카드(흐름·단계·비교) |
+| `--radius-2xl` | 28 | 드롭존, 마무리 카드 |
+| `--radius-full` | 999 | 칩, pill 배지, 진행률 |
+
+### 그림자 (층)
+| 토큰 | 층 | 쓰임 |
+|---|---|---|
+| `--shadow-xs` | 면 위 살짝 | 보조 버튼, eyebrow, flow-tag |
+| `--shadow-sm` | 카드 | 선택된 파일 카드, 랜딩 흐름 카드, 처리 단계, 세그먼트 선택 |
+| `--shadow-md` | 들린 카드 | 드롭존, 펼친 칸 카드, 비교 이미지, 상태 pill |
+| `--shadow-lg` | 떠 있는 것 | 모달, 팝오버, 토스트, 안내 말풍선, 비교 이미지 hover |
+| `--shadow-paper` | 문서 종이 | `.paper` |
+| `--shadow-focus` | 포커스 링 | 모든 `:focus-visible`, 입력칸 focus |
+| `--shadow-primary` | 블루 글로우 | 큰 주 버튼, 히어로 아이콘, 비교 화살표 |
+
+- 같은 리스트 안에서 기본 상태 카드는 그림자 없이 테두리만. 선택·펼침일 때만 그림자를 올린다.
+
+### 움직임
+- 곡선은 하나: `--ease-out: cubic-bezier(.2,.8,.2,1)`.
+- 시간: `--dur-fast` 120ms (hover·색), `--dur-base` 200ms (펼침·팝오버), `--dur-slow` 320ms (모달·토스트·진행률·안내 링).
+- 누름: 버튼 `scale(.98)`, 칩 `scale(.97)`.
+- 등장 키프레임: `fade-in`(배경막), `modal-in`(8px 위로 + .97→1), `pop-in`(팝오버·말풍선), `toast-in`, `reveal`(칸 카드 본문), `shimmer`(스켈레톤).
 
 ---
 
@@ -99,148 +147,171 @@
 
 ### 작업 화면 (1440 × 900 기준)
 ```
-┌──────────────────────────── 헤더 ─────────────────────────────┐
-│ 로고 | 개인정보 안내 배지 |        원본 양식으로 받기 | PDF로 받기  │
+┌──────────── 헤더 64px · 흰 면 · 하단 1px grey-200 ─────────────┐
+│ ■ 로고 | 체험 중 | 🔒 개인정보 pill |   PDF로 받기 | 원본 양식으로 받기 │
 ├──────────┬───────────────────────────────┬──────────────────┤
-│ 파일 목록 │          문서 뷰어              │     칸 목록        │
-│  240px   │        남는 폭 전부             │     400px         │
-│  고정     │   (종이 최대 폭 640px, 가운데)   │     고정           │
+│ 파일 목록 │  보기 전환 툴바 (유리 blur)       │ 칸 목록 헤더(고정)  │
+│  240px   │  캔버스 grey-100               │  진행률 · 필터       │
+│ grey-50  │   흰 종이 640px + paper 그림자   │  400px · 흰 면     │
+│          │                               │  칸 카드 리스트      │
 └──────────┴───────────────────────────────┴──────────────────┘
 ```
-- 화면 전체는 스크롤되지 않는다. 세 영역이 각자 안에서 스크롤된다.
-- 3단은 줄바꿈하지 않는다.
-- 칸 목록의 제목, 진행 상황, 진행률 막대는 위에 고정하고 그 아래 목록만 스크롤한다.
+- 화면 전체는 스크롤되지 않고 세 영역이 각자 스크롤한다. 3단은 줄바꿈하지 않는다.
+- 면 대비: 사이드바 grey-50 / 캔버스 grey-100 / 패널·종이 흰색. 테두리로 나누고 그림자는 종이에만.
 
-### 시작 화면
-- 헤더, 큰 제목과 설명, 업로드 영역(최대 폭 760px), 개인정보 안내 카드 3개(최대 폭 960px), 1-2-3 단계 표시 순서로 가운데 정렬.
-- 업로드 영역 안 버튼: "파일 선택"(주 버튼), "체험하기"(보조 버튼).
-- 지원 형식 표시: "HWP · HWPX · DOCX · PDF".
-- 단계 표시: "1 빈 양식 올리기" → "2 칸 확인하고 채우기" → "3 내려받기". 입력한 값은 다음 양식부터 자동으로 채워진다는 설명을 붙인다.
+### 시작 화면 (랜딩)
+띠(band) 4개, 흰 → grey-50 → 흰 → 흰.
+1. **히어로 띠** (흰 + 위쪽 옅은 블루 radial 빛 — 그라데이션은 여기와 마무리 카드 두 곳만): eyebrow pill → Display 제목(핵심 구절 블루) → 18px 설명 → 드롭존(최대 820px) → [이어서 하기] → 신뢰 pill 4개.
+2. **개인정보 띠** (grey-50, 위아래 hairline): 섹션 머리 → 흐름 카드 2개(내 기기 / 서버·AI) + 가운데 "값은 보내지 않아요" 태그 → "직접 확인" 카드.
+3. **결과 띠** (흰): 섹션 머리 → 전후 비교 → 주석 → 섹션 머리 → 단계 카드 3개 → 주석.
+4. **마무리 띠** (흰): 짙은 마무리 카드(grey-900, radius 28, 아래쪽 블루 빛).
+5. 푸터: 흰, hairline, 12px grey-500.
+
+**섹션 머리 패턴:** `.section-kicker`(13px 700 블루, 한 단어) → `.section-title`(36px 750) → `.section-sub`(15px grey-600, 최대 640px). 세 줄 모두 가운데 정렬.
 
 ---
 
 ## 6. 컴포넌트
 
 ### 버튼
-| 종류 | 모양 |
-|---|---|
-| 주 버튼 | `--color-primary` 배경, 흰 글자, 700, radius 8px, 높이 44px |
-| 보조 버튼 | 흰 배경, `--color-border-strong` 테두리, `--color-text` 글자, 500 |
-| 점선 버튼 | 흰 배경, 1px 점선 `--color-border-dashed` 테두리 ("+ 파일 추가", "새 이미지 올리기") |
+| 종류 | 클래스 | 모양 |
+|---|---|---|
+| 주 | `.btn.btn-primary` | 블루 면, 흰 글자 600. hover `--primary-hover`, active `--primary-press` |
+| 보조 | `.btn.btn-secondary` | 흰 면, grey-200 테두리, `--shadow-xs`, grey-800 글자. hover grey-50 |
+| 점선 | `.btn.btn-dashed` | 투명, grey-400 점선. hover 블루 점선 + primary-subtle |
+| 텍스트 | `.btn-text` | 13px 500 grey-600. hover grey-100 바탕 |
 
-### 안내 배지 (개인정보)
-- 자물쇠 선 아이콘 + 문구, `--color-primary-soft` 배경, `--color-primary-text` 글자, 13px 500, radius 999px, 안쪽 여백 8px 14px.
+크기: 기본 44px / radius 12 · `.btn-sm` 36px / radius 8 / 13px · `.btn-lg` 56px / radius 16 / 16px (주 버튼이면 `--shadow-primary`). 최소 누름 높이 44px 규칙은 유지(`.btn-sm`은 툴바·말풍선 안에서만).
+짙은 면 위 보조 버튼: 흰 8% 면 + 흰 16% 테두리.
 
-### 상태 배지
-- radius 999px, 12px 700, 안쪽 여백 4px 10px, 상태별 글자색과 배경색 쌍 사용.
-- 문구: `자동 채움` / `확인 필요` / `직접 입력 필요` / `완료`
+### 배지
+- 상태 배지 `.badge.badge-{auto|needs|manual|done}`: 12px 600, radius 6, 안쪽 6/8. pill이 아니라 **각진 태그**.
+- 체험 중 `.badge-demo`: primary-soft + primary-text.
+- 개인정보 pill `.privacy-badge`: grey-100, 12px 500 grey-700, 자물쇠만 초록.
 
-### 파일 카드 (왼쪽)
-- 파일명(14px 500) + 상태 줄(8px 점 + 12px 글자).
-- 상태: `칸 찾는 중` / `N개 확인 필요` / `완료` / `오류`.
-- 점 색: 확인 필요 `#C26B00`, 완료 `--color-done`, 칸 찾는 중 `--color-pending`, 오류 `--color-manual`.
-- 선택됨: `--color-primary` 테두리 + `--color-primary-soft` 배경.
+### 헤더 `.app-header`
+- 64px, sticky. 랜딩에서는 유리(`--color-glass` + blur 16 + saturate 180%) + hairline. 작업 화면에서는 흰 면 + grey-200 선.
+- 로고: `<LogoMark />`(30px, 11장) + 워드마크 16px 700 −0.02em, 간격 10px.
 
-### 문서 표 칸 (가운데)
+### 아이콘 칩 `.icon-chip`
+40px, radius 12, primary-soft + 블루 아이콘 18px. 큰 것 `.icon-chip-lg` 60px, radius 18, **블루 면 + 흰 아이콘 + 블루 글로우**(드롭존 전용).
+변형: 서버 쪽 흐름 카드 → grey-100 + grey-700. "직접 확인" → grey-900 + 흰.
+
+### 드롭존 `.dropzone`
+흰 면, 1.5px grey-300 점선, radius 28, `--shadow-md`. hover 점선 grey-400. 끌어다 놓는 중(`.dragging`): 블루 점선 + primary-subtle + `scale(1.01)`.
+안: 큰 아이콘 칩 → 18px 700 제목 → 큰 버튼 2개(파일 선택 / 체험하기) → 형식 칩(11px 700 grey-100, radius 6) + 설명.
+
+### 신뢰 pill `.trust li`
+흰 면, grey-200 테두리, pill, 13px 500 grey-700, 블루 아이콘 16px.
+
+### 랜딩 카드
+- 흐름 카드 `.flow-box`: 흰, radius 20, `--shadow-sm`. 내 기기 쪽은 블루 35% 테두리 + 4px primary-soft 링.
+- 가운데 태그 `.flow-tag`: 흰 pill, 빨강 글자(`--color-manual`) — "보내지 않아요"가 금지 의미이므로 예외적으로 상태색 사용.
+- 직접 확인 `.verify`: 흰, radius 20, 코드 칩은 monospace 12px grey-100 + 테두리.
+- 비교 `.compare figure`: grey-50, radius 20, `--shadow-md`, hover 시 4px 들림 + `--shadow-lg`. 결과 쪽 블루 테두리. 가운데 블루 원형 화살표.
+- 단계 `.step-card`: grey-50, radius 20. 번호 `.step-num` 28px grey-900 사각(radius 8) 흰 숫자 → 16px 700 제목 → 13px 설명.
+- 마무리 `.closing`: grey-900, radius 28, 안쪽 72px, 아래 블루 radial 빛. 제목 흰, 설명 흰 64%.
+
+### 파일 카드 (왼쪽) `.file-card`
+- 기본: 투명, 테두리 없음, radius 12, 파일명 14px 500 grey-700. hover grey-100.
+- 선택: 흰 면 + grey-200 테두리 + `--shadow-sm`, 파일명 grey-900 600.
+- 상태 줄: 7px 점(`-dot` 색) + 12px grey-600. `칸 찾는 중` / `N개 확인 필요` / `완료` / `오류`.
+- 사이드바 머리 "파일": 12px 600 grey-600 (섹션 라벨처럼).
+
+### 보기 전환 툴바 · 세그먼트 `.segmented`
+트랙 grey-100, radius 12, 안쪽 3px. 선택 `.on`: 흰 면 + `--shadow-sm` + grey-900 600 (iOS 세그먼트 방식). 블루를 쓰지 않는다.
+
+### 문서 종이 · 칸 강조 (가운데)
 | 상태 | 표시 |
 |---|---|
-| 자동 채움 / 완료 | 흰 배경 |
-| 확인 필요 | `--color-needs-bg` 배경 |
-| 직접 입력 필요 | `--color-manual-bg` 배경, 값이 없으면 `--color-manual` 색으로 "입력 필요" |
-| 선택됨 | `--color-primary-soft` 배경 + `--color-primary` 2px 안쪽 테두리 |
-- 라벨 칸은 `--color-bg` 배경, 13px 500. 표 선은 `#DCE1E8`.
-- 이미지 칸은 칸 안에 이미지 미리보기(radius 4px)를 넣는다.
+| 자동 / 완료 | 흰 바탕 |
+| 확인 필요 | `--color-needs-bg` + 아래 2px `--color-needs-dot` 밑줄 |
+| 직접 입력 | `--color-manual-bg` + 아래 2px `--color-manual-dot` 밑줄. 값이 없으면 12px 빨강 "입력 필요" |
+| hover | 안쪽 1.5px 블루 테두리 |
+| 선택 | primary-soft + 안쪽 2px 블루 + 바깥 3px 블루 18% 링 |
+- 종이: 흰, radius 6, `--shadow-paper`, 안쪽 44/40, 13px.
+- 표 선 `--color-doc-line`, 라벨 칸 grey-50 500.
+- 채운 값: 블루 글자 600.
 
-### 칸 카드 (오른쪽)
-- 접힘: 칸 이름(14px 700), 현재 값(13px, 없으면 "값을 입력하세요"), 오른쪽에 상태 배지.
-- 펼침(선택): `--color-primary` 테두리, `--color-primary-subtle` 배경. 안에 안내 문구(12px), 추천값 칩들(확인 필요 칸의 후보 값 목록), 마지막에 "직접 입력" 점선 칩.
-- 후보 키가 여러 개면 칩에 키 이름을 앞에 붙인다: "학과 · 컴퓨터공학과".
-- "직접 입력"을 누르면 입력칸(`--color-primary` 테두리, radius 8px), "내 정보에 저장" 체크박스(기본 켬, accent `--color-primary`), "문서에 적용" 주 버튼이 나온다.
-- 값 종류별 입력: 텍스트는 입력칸, 날짜는 날짜 입력(오늘 날짜 제안), 체크는 체크박스("내 정보에 저장" 없음).
-- 이미지 항목: 저장된 이미지 썸네일 칩, 미리보기, "새 이미지 올리기" 점선 버튼, "내 정보에 저장" 체크박스, 안내 "이미지는 이 기기 안에서만 쓰이고, AI에는 보내지 않아요." 한 칸에 이미지 한 장.
+### 팝오버 `.popover` (칸 추가·다시 칸으로)
+흰, grey-200 테두리, radius 16, `--shadow-lg`, 폭 288, `pop-in`. 안의 값 종류 칩은 36px 작은 칩.
 
-### 모달
-- 흰 배경, radius 10px, 1px `--color-border` 테두리, 안쪽 여백 24px, 최대 폭 440px. 뒤 배경은 `rgba(10, 37, 64, 0.4)`.
-- 제목 16px 700, 본문 14px. 버튼은 오른쪽 정렬: 보조 버튼(취소) + 주 버튼.
-- **업로드 경고창**: 제목 "빈 양식만 올려 주세요", 본문 "칸을 찾기 위해 양식 내용이 서버와 AI로 전송돼요. 이미 개인정보를 적은 파일이라면 올리지 마세요.", 버튼 "취소" / "빈 양식이에요, 올릴게요".
-- **내려받기 경고**: 제목 "아직 확인하지 않은 칸이 N개 있어요", 본문 "그래도 받을까요?" + 미해결 칸 이름 목록(최대 5개, 나머지는 "외 N개"), 버튼 "취소" / "그래도 받기".
+### 칸 목록 (오른쪽)
+- 머리: "칸 목록" 16px 700 → 진행 줄(13px, 개수 굵게 상태색, 오른쪽 % 16px 700 tnum) → 6px 진행률(grey-100 트랙, 블루, 320ms) → 필터 세그먼트 + "다음 확인할 칸" `.btn-sm` 주 버튼.
+- AI 실패 띠 `.banner`: needs-bg + needs 글자 12px 500, radius 12, 오른쪽 "다시 시도" 34px 보조 버튼.
+- 처리 단계 `.steps-list`: 흰 카드 radius 16 `--shadow-sm`. 현재 단계 primary-subtle 줄 + 600. 오른쪽 위치 태그 11px grey-100.
 
-### 안내 띠 (AI 실패)
-- 칸 목록 제목 아래, `--color-needs-bg` 배경 + `--color-needs` 글자, 12px, radius 8px. 오른쪽에 "다시 시도" 보조 버튼.
+### 칸 카드 `.field-card`
+- 접힘: 흰, grey-200 테두리, radius 16, 높이 60. 칸 이름 14px 650, 값 13px grey-600(없으면 "값을 입력하세요"), 오른쪽 상태 배지. hover 테두리 grey-300.
+- 펼침 `.open`: 블루 테두리 + `--shadow-md` + 3px 블루 12% 링. 본문은 grey-100 구분선 아래 `reveal`로 등장.
+- 본문: 힌트 12px → 추천값 칩 → (직접 입력 시) 입력칸 + "내 정보에 저장" → 하단 "칸 아님"(텍스트 버튼) · "문서에 적용"(주 버튼).
 
-### 체험 중 표시
-- 헤더 로고 옆, 상태 배지 모양으로 `--color-primary-soft` 배경 + `--color-primary-text` 글자 "체험 중".
+### 추천값 칩 `.chip`
+44px, pill, 흰 + grey-200 테두리, 14px 500. hover grey-50 + grey-300. 선택: 블루 면 + 흰 600. "직접 입력"은 점선 grey-400(선택되면 실선 블루). 이미지 칩 88×64 radius 12, 선택 시 primary-soft + 블루 1px 링.
+후보 키가 여러 개면 칩에 키 이름을 앞에 붙인다: "학과 · 컴퓨터공학과".
 
-### 추천값 칩
-- 높이 44px, 14px, radius 999px.
-- 선택됨: `--color-primary` 배경, 흰 글자, 700.
-- 기본: 흰 배경, `--color-border-strong` 테두리.
+### 입력칸 `.input`
+Toss식 **채워진 입력칸**: grey-100 면, 테두리 없음, radius 12, 44px. hover grey-200. focus: 흰 면 + 블루 테두리 + `--shadow-focus`. textarea 최소 76px.
+체크박스: accent 블루, 16px, 라벨 13px grey-700.
 
-### 칸 추가·제외
-- 칸 카드 펼침 하단 오른쪽에 텍스트 버튼 "칸 아님" (13px, `--color-text-sub`, 밑줄 없음, 높이 44px).
-- 문서 보기에서 칸이 아닌 셀에 마우스를 올리면 점선 테두리(`--color-border-dashed`). 누르면 셀 옆에 작은 팝오버(흰 배경, 1px `--color-border`, radius 8px): 칸 이름 입력칸 + 값 종류 칩 4개(텍스트·이미지·체크·날짜) + "칸으로 추가" 주 버튼.
-- 뺀 칸은 문서 보기에서 일반 셀처럼 흰 배경으로 돌아간다. 누르면 팝오버에 "다시 칸으로".
+### 모달 `.modal`
+- 배경막: `--color-scrim` + blur 4px, `fade-in`.
+- 카드: 흰, radius 20, `--shadow-lg`, 안쪽 28, 최대 폭 440, `modal-in`.
+- 제목 18px 700 → 본문 14px grey-700 → (목록) grey-50 상자 radius 12.
+- 버튼: **꽉 찬 2열** (보조 왼쪽 / 주 오른쪽), 높이 48.
+- **업로드 경고**: "빈 양식만 올려 주세요" / "칸을 찾기 위해 양식 내용이 서버와 AI로 전송돼요. 이미 개인정보를 적은 파일이라면 올리지 마세요." / "취소" · "빈 양식이에요, 올릴게요".
+- **내려받기 경고**: "아직 확인하지 않은 칸이 N개 있어요" / "그래도 받을까요?" + 칸 이름(최대 5개, 나머지 "외 N개") / "취소" · "그래도 받기".
+
+### 토스트 `.toast`
+grey-900 94% + blur 8, radius 16, `--shadow-lg`, 13px 500 흰. 아래에서 12px 올라오며 등장. 닫기 버튼 32px 흰 64% → hover 흰.
+
+### 완성본 보기
+- 상태 pill `.preview-status`: 흰 pill + `--shadow-md`, 위에 고정.
+- 스켈레톤: grey-100↔grey-200 shimmer, 제목 줄 `.sk-title`.
+
+### 체험 안내 (데모 가이드)
+- 링 `.guide-ring`: 2px 블루 + 6px 블루 20% 후광 + 화면 나머지를 12% 어둡게(스포트라이트). 클릭은 통과.
+- 말풍선 `.guide-bubble`: 흰, radius 16, `--shadow-lg`, 안쪽 20, `pop-in`. 카운터 "1 / 3"은 primary-soft pill 11px. 제목 15px 700, 본문 13px grey-600.
 
 ### 데스크톱 전용 안내
-- 화면 가운데에 로고, "데스크톱 브라우저에서 열어 주세요" (16px 700), "이 서비스는 PC의 Chrome·Edge·Safari에서 쓸 수 있어요." (14px `--color-text-sub`).
+grey-50 바탕 가운데: 로고 → "데스크톱 브라우저에서 열어 주세요"(18px 700) → "이 서비스는 PC의 Chrome·Edge·Safari에서 쓸 수 있어요."(14px grey-600).
 
-### 진행률 막대
-- 높이 8px, radius 999px, 트랙 `--color-border`, 채움 `--color-primary`.
-
-### 스크롤바
-- 기본 스크롤바는 숨기고 직접 그린다 (macOS에서 기본 스크롤바가 숨겨지는 문제 때문).
-- 트랙: 폭 6px, `--color-scroll-track`, radius 999px, 영역 오른쪽 4px 안쪽.
-- 손잡이: `--color-scroll-thumb`, radius 999px, 높이는 보이는 비율만큼(최소 12%).
-- 내용이 넘칠 때만 보인다. 휠로 스크롤하면 손잡이가 따라 움직이고, 트랙을 누르면 그 위치로 이동한다.
+### 스크롤바 `.scroll`
+얇게: 12px 폭, 4px 투명 테두리로 실제 손잡이 4px, grey-300 → hover grey-400. 트랙 없음.
 
 ### 아이콘
-- 선 아이콘만 쓴다 (lucide-react 권장), 선 굵기 1.8~2.
-- 이모지는 쓰지 않는다.
+lucide-react 선 아이콘, 선 굵기 2 (로고만 2.2). 크기: 14(작은 버튼) / 16(기본) / 18(아이콘 칩) / 22(큰 칩). 이모지는 쓰지 않는다.
 
 ---
 
 ## 7. 문구 톤
 
-- 친근한 해요체: "값을 입력하세요", "직접 써 주세요", "골라 주세요"
-- 개인정보 관련 안내는 정확하게: 실제로 외부로 보내지 않는 것만 "보내지 않아요"라고 쓴다.
-- 확인이 필요한 이유를 짧게 알려 준다: "프로필에 학과와 학부가 모두 있어요. 이 양식에 맞는 쪽을 골라 주세요.", "저장된 계좌가 두 개예요. 이 양식에 맞는 쪽을 골라 주세요."
+- 친근한 해요체: "값을 입력하세요", "직접 써 주세요", "골라 주세요".
+- 개인정보 안내는 정확하게: 실제로 외부로 보내지 않는 것만 "보내지 않아요"라고 쓴다.
+- 확인이 필요한 이유를 짧게: "프로필에 학과와 학부가 모두 있어요. 이 양식에 맞는 쪽을 골라 주세요."
+- 섹션 kicker는 명사 한 단어("개인정보", "결과 미리보기", "사용 순서"), 섹션 제목은 사용자가 얻는 것을 말한다("세 단계면 끝나요").
 
 ---
 
-## 8. 하지 말 것
+## 8. 접근성
 
-- 주 색상 외의 강조색(파랑, 초록 버튼 등)을 새로 쓰지 않는다.
-- 카드마다 그림자를 넣지 않는다.
-- 그라데이션 배경을 쓰지 않는다.
+- 본문·보조 글자는 흰 바탕 기준 4.5:1 이상 (grey-600 이상). grey-500은 12px 이하의 부가 정보에만.
+- 상태 글자색은 자기 배경 위 4.5:1 이상 (표 2장 참고). 상태는 색만으로 구분하지 않고 배지 글자를 함께 쓴다.
+- 모든 상호작용 요소는 `:focus-visible`에서 `--shadow-focus` 링.
+- 최소 누름 높이 44px (툴바 안 `.btn-sm`·세그먼트 예외).
+- `prefers-reduced-motion: reduce`면 모든 애니메이션·트랜지션을 사실상 0으로.
+
+---
+
+## 9. 하지 말 것
+
+- 블루 외의 강조색 버튼(초록 버튼 등)을 만들지 않는다.
+- 기본 상태 리스트 카드에 그림자를 넣지 않는다 (선택·펼침·떠 있는 것만).
+- 그라데이션은 히어로 띠의 옅은 빛, 마무리 카드의 빛, 스켈레톤 shimmer 세 곳만. 버튼·카드 면에 그라데이션 금지.
+- 상태색을 장식에 쓰지 않는다 (예외는 위에 적은 두 곳).
 - 제목 앞에 이모지를 붙이지 않는다.
-- 상태 색을 장식용으로 쓰지 않는다.
-
----
-
-## 9. Tailwind를 쓰는 경우
-
-```js
-// tailwind.config.js
-module.exports = {
-  theme: {
-    extend: {
-      colors: {
-        primary: { DEFAULT: '#635BFF', soft: '#EFEEFF', subtle: '#F7F6FF', text: '#4B44D6' },
-        ink: { DEFAULT: '#0A2540', sub: '#596171', muted: '#425466' },
-        canvas: '#F6F9FC',
-        line: { DEFAULT: '#E3E8EE', strong: '#D5DBE3', dashed: '#8792A2' },
-        auto: { DEFAULT: '#425466', bg: '#F0F3F7' },
-        needs: { DEFAULT: '#9A5300', bg: '#FFF4E5' },
-        manual: { DEFAULT: '#C4161C', bg: '#FDECEC' },
-        done: { DEFAULT: '#0B7A4B', bg: '#E6F6EE' },
-      },
-      fontFamily: { sans: ['"Noto Sans KR"', 'system-ui', 'sans-serif'] },
-      borderRadius: { md: '8px', lg: '10px' },
-      boxShadow: { paper: '0 6px 20px rgba(50, 50, 93, 0.10)' },
-    },
-  },
-};
-```
+- 하드코딩 색·그림자를 컴포넌트에 쓰지 않는다. 인라인 `style`은 위치·폭처럼 실행 중 계산되는 값에만.
+- 굵기 800 이상, 자간 양수 제목을 쓰지 않는다.
 
 ---
 
@@ -250,58 +321,55 @@ module.exports = {
 
 | 주소 | 파일 | 화면 |
 |---|---|---|
-| `/` | `app/page.tsx` | `<MainScreen>` |
-| `/work` | `app/work/page.tsx` | `<WorkScreen>` |
+| `/` | `app/page.tsx` | `MainScreen` |
+| `/work` | `app/work/page.tsx` | `WorkScreen` |
 
-- 작업 상태(`WorkspaceProvider`)는 `app/layout.tsx`에 둔다. 그래서 `/` ↔ `/work`를 클라이언트 이동(`router.push`, 뒤로 가기·앞으로 가기)으로 오가도 올린 파일과 입력값이 유지된다. 새로고침하면 사라지고 프로필만 남는다.
-- 메인 → 작업은 `router.push('/work')`로 방문 기록을 쌓는다. `router.replace`를 쓰지 않는다.
-- `/work`에서 파일이 없으면 `router.replace('/')`.
-- 작업 중 파일이 있고 모두 내려받은 것이 아니면 `beforeunload`로 떠나기 확인.
-- 화면 폭 1280px 미만이거나 모바일 기기면 두 화면 대신 `<DesktopOnlyNotice>`를 그린다 (D-31).
+- 작업 상태(`WorkspaceProvider`)는 `AppShell`(`app/layout.tsx`에서 감쌈)에 둔다. `/` ↔ `/work`를 클라이언트 이동으로 오가도 파일과 입력값이 유지된다. 새로고침하면 사라지고 프로필만 남는다.
+- 메인 → 작업은 `router.push('/work')`. `/work`에서 파일이 없으면 `router.replace('/')`.
+- 화면 폭 1280px 미만이거나 모바일이면 데스크톱 전용 안내를 그린다 (D-31).
 
 ```
-<RootLayout>                           app/layout.tsx — WorkspaceProvider, DesktopOnlyNotice
-<App>
-├─ <MainScreen>                        메인 화면
-│   ├─ <AppHeader variant="main" />
-│   ├─ <Hero />
-│   ├─ <UploadDropzone onFiles onDemo />   파일 선택 · 체험하기
-│   ├─ <ResumeWorkButton />               작업 중 파일이 있을 때만
-│   ├─ <PrivacyCards />
-│   └─ <StepGuide />
-├─ <WorkScreen>                        작업 화면 (3단)
-│   ├─ <AppHeader variant="work">
-│   │   ├─ <DemoBadge />                   체험 중일 때만
-│   │   └─ <DownloadActions />             원본 양식으로 받기 · PDF로 받기
-│   ├─ <FileSidebar>
-│   │   ├─ <FileCard />*                   파일명 + 상태
-│   │   └─ <AddFileButton />
-│   ├─ <DocumentViewer>                    형식별 렌더러, 칸 강조·선택
-│   │   ├─ <CellActionPopover />           "이 셀을 칸으로 추가" / "다시 칸으로"
-│   │   ├─ <HwpxView />                    @rhwp/core
-│   │   ├─ <DocxView />                    docx-preview
-│   │   └─ <PdfView />                     pdfjs-dist
-│   └─ <FieldPanel>
-│       ├─ <FieldProgress />               확인할 칸 N개 · 전체 M개 + 진행률 막대
-│       ├─ <AiErrorBanner />               AI 실패 안내 + 다시 시도
-│       └─ <FieldCard />*                  접힘/펼침, "칸 아님" 버튼
-│           ├─ <CandidateChips />          확인 필요: 후보 값 목록
-│           ├─ <TextInput /> <DateInput /> <CheckInput />
-│           ├─ <ImagePicker />             저장된 이미지 + 새 이미지 올리기
-│           └─ <SaveToProfileToggle />
-├─ <UploadWarningModal />
-└─ <DownloadWarningModal />
+app/components/
+├─ AppShell        WorkspaceProvider · DesktopGate · LeaveGuard · Toast
+├─ AppHeader       Logo(LogoMark) · PrivacyBadge · 체험 중 배지 · 오른쪽 actions
+├─ MainScreen      띠 4개: 히어로(드롭존·trust) / 개인정보(flow·verify) / 결과(compare·steps) / 마무리(closing) + 푸터
+├─ WorkScreen      헤더 내려받기 2개 + 3단 + DemoGuide + 내려받기 경고 Modal
+│  ├─ FileSidebar     .file-card*, 파일 추가(.btn-dashed)
+│  ├─ ViewerPane      .viewer-toolbar(.segmented) → DocumentViewer | CompletedView
+│  │  ├─ DocumentViewer  .paper · .doc-table · .field-hit · .popover
+│  │  ├─ PdfView         .paper.pdf-page + 칸 오버레이
+│  │  └─ CompletedView   .preview-page · PaperSkeleton
+│  └─ FieldPanel      진행률 · 필터 · .banner · 처리 단계 · FieldCard*
+│     └─ FieldCard       .chips · .input · .check-row · .card-foot
+├─ Modal           Modal · UploadWarningModal
+└─ DemoGuide       .guide-ring · .guide-bubble
 ```
 
-**상태와 훅**
+---
 
-| 이름 | 역할 |
+## 11. 로고 · 파비콘
+
+**마크 "잠긴 서류"** — 자물쇠 고리를 단 서류. 서류 안 첫 줄(블루)은 채워진 값, 둘째 줄(grey-300)은 아직 빈 칸. "내 정보는 잠근 채로 양식을 채운다"는 뜻이다.
+
+| 요소 | 값 |
 |---|---|
-| `useWorkspace` (`useReducer` + Context) | 파일 목록, 파일별 칸(`FormField[]`), 선택한 파일·칸 |
-| `useProfile` | `localStorage` 텍스트 프로필 읽기·쓰기. 체험 중이면 메모리 프로필 |
-| `useImageStore` | `IndexedDB` 이미지 읽기·쓰기 |
-| `useFieldPipeline` | 파일 하나에 대해 변환 → 구조 읽기 → 칸 추출 → 키 추천 실행 (ADR 003) |
-| `useExport` | 원본 양식으로 받기 · PDF로 받기, 칸에 맞추기 |
-| `useLeaveGuard` | 작업 중 `beforeunload` 떠나기 확인 |
+| 타일 | 48×48 기준, radius 12, `#191F28` (grey-900) + 1px `#333D4B` (grey-800) 테두리 |
+| 고리 | 흰색 선 3px, 둥근 끝 |
+| 서류 | 흰색 24×20, radius 4 |
+| 채운 줄 | `#3182F6` (primary) 15×3 |
+| 빈 줄 | `#D1D6DB` (grey-300) 9×3 |
 
-**기존 컴포넌트 정리**: `LandingPage` → `MainScreen`, `Header` → `AppHeader`, `FieldListSection`·`FieldPanel` → `FieldPanel`로 합침, `UploadSection` → `UploadDropzone`, `HwpPreview` → `HwpxView`. `ProfileSection`·`ResultSection`은 없앤다 (D-10, D-14).
+**파일**
+| 파일 | 쓰임 |
+|---|---|
+| `app/components/LogoMark.tsx` | 화면 안 로고 (인라인 SVG, `size` 기본 30) |
+| `app/icon.svg` | 파비콘 (Next.js가 `<link rel="icon">` 자동 생성) |
+| `app/apple-icon.png` | 홈 화면 아이콘 180px, 모서리 없는 꽉 찬 사각 (iOS가 직접 둥글림) |
+| `public/logo.svg`, `public/logo-512.png` | 문서·발표·외부용 원본 |
+
+**쓰는 법**
+- 가로 로고: 마크 + 워드마크 `private-form-filler`(Pretendard 700, −0.02em), 마크 높이 = 워드마크 글자 크기의 약 1.8배, 간격 10px.
+- 최소 크기: 마크 16px(파비콘). 화면 안에서는 24px 이상.
+- 여백: 마크 둘레로 마크 폭의 1/4 이상 비운다.
+- 밝은 바탕·어두운 바탕 모두 같은 마크를 쓴다 (짙은 타일 + 테두리라 어두운 바탕에서도 윤곽이 남는다).
+- 하지 말 것: 타일 색을 블루로 바꾸기, 그라데이션·그림자 넣기(헤더의 아주 옅은 drop-shadow 제외), 서류 안 줄 색 바꾸기, 마크를 늘리거나 돌리기, 워드마크를 대문자로 쓰기.

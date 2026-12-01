@@ -5,6 +5,7 @@ import { suggestNameForCell } from '../lib/fields/extract';
 import { CHECK_MARK, fillCheckBox, formatDateDefault, locateAfterLabel, locateDate } from '../lib/text-fill';
 import type { DocCell, DocParagraph, DocTable, FieldValueType, FormField, WorkFile } from '../lib/types';
 import { useWorkspace } from '../state/workspace';
+import { PaperSkeleton } from './CompletedView';
 import PdfView from './PdfView';
 import StoredImg from './StoredImg';
 
@@ -312,7 +313,7 @@ export default function DocumentViewer({ file }: { file?: WorkFile }) {
   if (!file.doc) {
     return (
       <div className="viewer scroll on-bg">
-        <div className="viewer-empty">{file.stage === 'error' ? file.error : '양식을 읽는 중이에요…'}</div>
+        {file.stage === 'error' ? <div className="viewer-empty">{file.error}</div> : <PaperSkeleton />}
       </div>
     );
   }

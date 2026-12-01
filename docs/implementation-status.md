@@ -52,8 +52,8 @@
 | PDF 크기 | 나눔고딕 전체를 넣어 DOCX의 PDF·PDF 양식 결과가 2.5MB 이상 커진다 |
 | 실제 DOCX | 시험용 DOCX(`data/test/07_sample_form.docx`, `scripts/make-sample-docx.ts`로 생성)로만 확인. Word·한글에서 저장한 DOCX로 확인 필요 (Q13) |
 | DOCX 미리보기 | `docx-preview` 대신 HWPX와 같은 HTML 표 보기 (D-37과 같은 방식) |
-| 스크롤바 | DESIGN.md의 직접 그린 스크롤바 대신 CSS 스크롤바 스타일만 |
-| 글꼴 | Google Fonts CSS로 불러온다 (빌드 중 `next/font` 다운로드가 실패해서) |
+| 디자인 v2 | 2026-12-01 Toss/Linear 톤으로 전면 개편 (`docs/design/DESIGN.md` v2). 스크롤바는 CSS 스타일만 (v2 문서도 이 방식) |
+| 글꼴 | Pretendard Variable을 `pretendard` npm 패키지에서 `globals.css`로 불러온다 (외부 CDN 요청 없음) |
 | 옛 코드 | `_legacy/`에 옛 테스트·e2e·임시 스크립트 보관. 빌드·테스트에서 제외. 필요 없으면 삭제 |
 | e2e 테스트 | 새 화면용 Playwright 테스트는 아직 없음 (수동 스크립트로 체험 시나리오 확인함) |
 | 로컬 DOCX→PDF | macOS에는 LibreOffice가 없어 `SOFFICE_BIN=./scripts/dev/soffice-docker.sh`로 Docker를 대신 쓴다 (`.env.local.example`) |

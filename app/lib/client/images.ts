@@ -118,3 +118,15 @@ export async function imageUrl(id: string): Promise<string | null> {
   urls.set(id, url);
   return url;
 }
+
+/** 채우기용 이미지 (HWPX·DOCX·PDF) */
+export async function fillImage(id: string): Promise<{ bytes: Uint8Array; ext: 'png' | 'jpg'; width: number; height: number } | null> {
+  const img = await getImage(id);
+  if (!img) return null;
+  return {
+    bytes: new Uint8Array(await img.blob.arrayBuffer()),
+    ext: img.blob.type === 'image/png' ? 'png' : 'jpg',
+    width: img.width,
+    height: img.height,
+  };
+}

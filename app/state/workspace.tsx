@@ -3,11 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from 'react';
 import { ApiError, RATE_MSG, postFile, postJson } from '../lib/client/api';
 import { embeddingSims, nameSims, setEmbeddingPersistence } from '../lib/client/embeddings';
-import { getImage, persistImage, putImage } from '../lib/client/images';
+import { fillImage, persistImage, putImage } from '../lib/client/images';
 import { aiInput, fallbackExtract, newFieldId, normalizeFields, supplementFields, type RawField } from '../lib/fields/extract';
 import { fillForm, loadPdfFont, loadPdfJs, parseForm } from '../lib/document';
 import { hasDatePattern } from '../lib/text-fill';
-import type { FillImage } from '../lib/hwpx/fill';
 import { decide, eligibleKeys, type SimRow } from '../lib/match/recommend';
 import { addToProfile, loadProfile, saveProfile } from '../lib/profile/ops';
 import type { Candidate, FieldValue, FieldValueType, FileFormat, FormField, ParsedDoc, ProfileItem, WorkFile } from '../lib/types';
@@ -111,16 +110,7 @@ async function fillPdf(file: WorkFile): Promise<Uint8Array> {
   return fillPdfForm(file.data!, file.pdfForm!, activeFields(file), loadFillImage, await loadPdfFont());
 }
 
-async function loadFillImage(id: string): Promise<FillImage | null> {
-  const img = await getImage(id);
-  if (!img) return null;
-  return {
-    bytes: new Uint8Array(await img.blob.arrayBuffer()),
-    ext: img.blob.type === 'image/png' ? 'png' : 'jpg',
-    width: img.width,
-    height: img.height,
-  };
-}
+const loadFillImage = fillImage;
 
 // ── 컨텍스트 ─────────────────────────────────────────
 interface Ctx extends State {
@@ -323,7 +313,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         if (accepted.length >= MAX_FILES_PER_UPLOAD) continue;
         fileSeq += 1;
         accepted.push({
-          wf: { id: `file${Date.now().toString(36)}${fileSeq}`, name: file.name, format, stage: 'reading', fields: [], downloaded: false },
+          wf: {
+            id: `file${Date.now().toString(36)}${fileSeq}`,
+            name: file.name,
+            format,
+            stage: format === 'hwp' ? 'converting' : 'reading',
+            fields: [],
+            downloaded: false,
+            startedAt: Date.now(),
+          },
           file,
           format,
         });

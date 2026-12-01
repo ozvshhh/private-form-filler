@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { Download, Loader2 } from 'lucide-react';
 import { unresolved, useWorkspace } from '../state/workspace';
 import AppHeader from './AppHeader';
-import DocumentViewer from './DocumentViewer';
+import DemoGuide from './DemoGuide';
+import ViewerPane from './ViewerPane';
 import FieldPanel from './FieldPanel';
 import FileSidebar from './FileSidebar';
 import Modal from './Modal';
@@ -64,9 +65,10 @@ export default function WorkScreen() {
       </AppHeader>
       <div className="work-body">
         <FileSidebar />
-        <DocumentViewer file={file} />
+        <ViewerPane file={file} />
         <FieldPanel file={file} />
       </div>
+      <DemoGuide active={demo && ready && !warn} />
       {warn && (
         <Modal
           title={`아직 확인하지 않은 칸이 ${pending.length}개 있어요`}

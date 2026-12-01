@@ -33,16 +33,30 @@ function initRhwp() {
 const SCALE = 2; // 글자가 흐려지지 않게 2배로 그린다
 const PX_TO_PT = 0.75; // 96dpi
 
-export async function hwpxToPdf(hwpx: Uint8Array): Promise<Uint8Array> {
+/** HWPX를 쪽마다 캔버스에 그린다 (완성본 미리보기·PDF로 받기) */
+export async function renderHwpxPages(hwpx: Uint8Array, scale = SCALE): Promise<HTMLCanvasElement[]> {
   const { HwpDocument } = await initRhwp();
   const doc = new HwpDocument(hwpx);
-  const pdf = await PDFDocument.create();
   try {
     const n = doc.pageCount();
     if (!n) throw new Error('쪽이 없어요.');
+    const out: HTMLCanvasElement[] = [];
     for (let i = 0; i < n; i++) {
       const canvas = document.createElement('canvas');
-      doc.renderPageToCanvas(i, canvas, SCALE);
+      doc.renderPageToCanvas(i, canvas, scale);
+      out.push(canvas);
+    }
+    return out;
+  } finally {
+    (doc as unknown as { free?: () => void }).free?.();
+  }
+}
+
+export async function hwpxToPdf(hwpx: Uint8Array): Promise<Uint8Array> {
+  const canvases = await renderHwpxPages(hwpx, SCALE);
+  const pdf = await PDFDocument.create();
+  {
+    for (const canvas of canvases) {
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('render'))), 'image/png'),
       );
@@ -52,8 +66,6 @@ export async function hwpxToPdf(hwpx: Uint8Array): Promise<Uint8Array> {
       const page = pdf.addPage([w, h]);
       page.drawImage(img, { x: 0, y: 0, width: w, height: h });
     }
-  } finally {
-    (doc as unknown as { free?: () => void }).free?.();
   }
   return pdf.save();
 }
